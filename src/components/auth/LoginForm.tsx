@@ -30,7 +30,9 @@ export function LoginForm() {
         try {
             const supabase = createBrowserClient();
             const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-                redirectTo: `${window.location.origin}/auth/callback?next=/auth/update-password`,
+                // Let the browser Supabase client consume the recovery token/code on
+                // this page. The server callback cannot access the browser's PKCE verifier.
+                redirectTo: `${window.location.origin}/auth/update-password`,
             });
             if (resetError) {
                 setError(resetError.message);
