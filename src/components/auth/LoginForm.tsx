@@ -16,6 +16,34 @@ export function LoginForm() {
     const [password, setPassword] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [isResetMode, setIsResetMode] = useState(false);
+
+    const handlePasswordReset = async () => {
+        if (!email.trim()) {
+            setError("Enter your email address first.");
+            return;
+        }
+        setIsLoading(true);
+        setError(null);
+        setNotice(null);
+        try {
+            const supabase = createBrowserClient();
+            const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+                redirectTo: `${window.location.origin}/auth/callback?next=/auth/update-password`,
+            });
+            if (resetError) {
+                setError(resetError.message);
+                return;
+            }
+            setNotice("If an account exists for this email, a password setup link is on its way.");
+            setIsResetMode(true);
+        } catch {
+            setError("Something went wrong. Try again.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -60,6 +88,7 @@ export function LoginForm() {
 
                 <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col space-y-3">
                     {error && <p className="text-[12.5px] text-destructive font-medium">{error}</p>}
+                    {notice && <p role="status" className="text-[12.5px] text-muted-foreground">{notice}</p>}
 
                     <div>
                         <label className="micro-label block mb-1">Email</label>
@@ -85,6 +114,15 @@ export function LoginForm() {
                             className="w-full h-10 px-3 text-[13.5px] bg-background border border-border rounded-lg outline-none focus:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring/30 transition-colors"
                         />
                     </div>
+
+                    <button
+                        type="button"
+                        onClick={() => void handlePasswordReset()}
+                        disabled={isLoading}
+                        className="self-end text-[12px] text-muted-foreground hover:text-foreground underline underline-offset-4 disabled:opacity-60"
+                    >
+                        {isResetMode ? "Resend password setup link" : "Forgot or need to set your password?"}
+                    </button>
 
                     <button
                         type="submit"

@@ -15,6 +15,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
   const error = searchParams.get('error');
+  const requestedNext = searchParams.get('next');
+  // Only allow local paths so callback URLs cannot become an open redirect.
+  const next = requestedNext?.startsWith('/') && !requestedNext.startsWith('//')
+    ? requestedNext
+    : '/dashboard';
 
   if (error) {
     return NextResponse.redirect(new URL(`/?auth_error=${encodeURIComponent(error)}`, request.url));
@@ -41,5 +46,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (exchangeError) {
     return NextResponse.redirect(new URL(`/?auth_error=${encodeURIComponent(exchangeError.message)}`, request.url));
   }
-  return NextResponse.redirect(new URL('/dashboard', request.url));
+  return NextResponse.redirect(new URL(next, request.url));
 }
